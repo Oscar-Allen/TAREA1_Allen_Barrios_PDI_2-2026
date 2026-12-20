@@ -1,0 +1,36 @@
+# =====================================================================
+# Gradle & Kotlin Build Artifacts
+# =====================================================================
+.gradle/
+.kotlin/
+build/
+out/
+
+# Ignore Gradle wrapper jar only if not committing wrapper; keep wrapper scripts tracked when initialized
+!gradle/wrapper/gradle-wrapper.jar
+
+# =====================================================================
+# IntelliJ IDEA
+# =====================================================================
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# =====================================================================
+# OS & Temporary Files
+# =====================================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+
+# =====================================================================
+# PDI Delivery Cleanliness Guard (Do NOT commit internal notes or zips)
+# =====================================================================
+ai/
+.ai/
+notes/
+scratch/
+*.zip
