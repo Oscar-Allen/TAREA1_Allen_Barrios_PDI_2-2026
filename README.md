@@ -44,21 +44,29 @@ Diseñar, implementar y verificar desde cero una aplicación de escritorio en **
 src/
 ├── main/
 │   ├── kotlin/pdi/tarea1/
-│   │   ├── MainApp.kt                  # Punto de entrada JavaFX
-│   │   ├── model/                      # PROHIBIDO importar javafx.* aquí
-│   │   │   ├── image/                  # MatrizImagen, PixelRGBA, InfoImagen (bpp, colores únicos)
-│   │   │   ├── layers/                 # Capa, ModoFusion (W3C), PilaCapas, Componedor (flatten)
-│   │   │   ├── tonal/                  # LUTs, Grises, EscalaColor, Negativo, Brillo/Contraste, Gamma/Log, Umbrales
-│   │   │   ├── analytics/              # Histograma, CurvaTonal, PerfilLinea
-│   │   │   ├── geometry/               # Zoom (Vecino Próximo, Bilineal, [Bicúbico]), Rotaciones 90°, Espejos H/V
-│   │   │   ├── spatial/                # Kernel (2x1/1x2..7x7), MotorConvolucion, Promedio, Mediana, Gaussiano,
-│   │   │   │                           # Sobel, Roberts, Prewitt, Gradiente, Perfilado
-│   │   │   └── io/                     # Lectores/Escritores BMP, PNG, Netpbm ASCII (P1/P2/P3) mínimo bpp [+ RLE]
-│   │   ├── view/                       # Componentes visuales JavaFX, gráficos y paneles
-│   │   └── controller/                 # Controladores de eventos, hilos en segundo plano y puente Vista <-> Modelo
-│   └── resources/                      # Archivos .fxml y hojas de estilo .css
+│   │   ├── MainApp.kt                      # Punto de entrada JavaFX (1360x840 Dark Studio)
+│   │   ├── model/                          # PROHIBIDO importar javafx.* aquí (verificado por JUnit)
+│   │   │   ├── ContratoMotorPDI.kt         # Interfaz maestra MotorPDI (Req. 01-22) + MotorPDIStub
+│   │   │   ├── image/ImagenMatriz.kt       # Buffer ARGB fila-mayor inmutable/clonable + InfoImagen DTO
+│   │   │   ├── layers/ContratosCapas.kt    # CapaDocumento y catálogo ModoFusionW3C
+│   │   │   ├── tonal/                      # [Por implementar] LUTs, Grises, Color, Brillo/Contraste, Gamma/Log, Umbrales
+│   │   │   ├── analytics/                  # [Por implementar] Histograma, CurvaTonal, PerfilLinea
+│   │   │   ├── geometry/                   # [Por implementar] Zoom (NN, Bilineal, [Bicúbico]), Rotaciones 90°, Espejos
+│   │   │   ├── spatial/                    # [Por implementar] Convolución 1x2..7x7, Filtros, Bordes, Gradiente, Perfilado
+│   │   │   └── io/                         # [Por implementar] BMP, PNG, Netpbm ASCII (P1/P2/P3) mínimo bpp [+ RLE]
+│   │   ├── view/                           # Estación visual JavaFX desacoplada
+│   │   │   ├── VentanaEstudioFX.kt         # Layout raíz BorderPane, menús, toolbar y barra de estado (Req. 02)
+│   │   │   ├── VisorLienzoFX.kt            # Renderizador 1:1 WritableImage + damero alfa + guía interactiva Req. 15
+│   │   │   ├── PanelHerramientasPDIFX.kt   # Controles de Tono/Color, Geometría, Grilla Kernel 1x2..7x7 y Lógicas
+│   │   │   ├── PanelAnaliticaFX.kt         # Gráficos LineChart: Histograma, Curva Tonal en vivo y Perfil de Línea
+│   │   │   └── PanelCapasFX.kt             # Pila visual de capas, visibilidad (👁), opacidad α, W3C y (dx, dy, escala)
+│   │   └── controller/
+│   │       └── ControladorEstudioFX.kt     # Orquestación asíncrona (hilo trabajador + Platform.runLater)
+│   └── resources/styles/
+│       └── studio-dark.css                 # Hoja de estilos oscura tipo estudio profesional
 └── test/
-    └── kotlin/pdi/tarea1/model/        # Suite JUnit 5 sobre matrices sintéticas 3x3, 4x4, 5x5 e invariantes I/O
+    └── kotlin/pdi/tarea1/model/
+        └── ArquitecturaMVCSanityTest.kt    # Guardia automatizada anti-JavaFX/atajos en model + clonación de matriz
 ```
 
 ---
@@ -222,4 +230,31 @@ El desarrollo se divide en **7 etapas incrementales** diseñadas para que ambos 
 
 1. **Regla de Documentación Viva:** Ningún requerimiento se considera terminado hasta que su criterio matemático, casos borde y modo de uso queden registrados en la sección técnica de este documento (y sincronizados con `README.txt`).
 2. **Ramas / Commits limpios:** Trabajar preferiblemente por ramas cortas de funcionalidad (`feat/io-netpbm`, `feat/layers-w3c`, `feat/tonal-lut`, `feat/spatial-kernels`) e integrar a `main` únicamente cuando `./gradlew test` pase en verde.
-3. **Sección de Especificaciones Técnicas Implementadas:** *(Se irá completando incrementalmente a partir de la Etapa 1)*.
+3. **Sección de Especificaciones Técnicas Implementadas:** Se mantiene actualizada en la sección 9 de este documento con cada commit.
+
+---
+
+## 8. Compilación, Ejecución y Pruebas
+
+Requisitos previos: **JDK 21 LTS** (recomendado Eclipse Temurin 21). El proyecto incluye Gradle Wrapper (`9.8.0`), por lo que no requiere instalar Gradle manualmente.
+
+- **Ejecutar la interfaz gráfica:**
+  ```powershell
+  .\gradlew.bat run
+  ```
+  *(En Linux / macOS: `./gradlew run`, o directamente desde IntelliJ IDEA ejecutando `MainApp.kt`).*
+
+- **Ejecutar la suite de pruebas unitarias y auditoría MVC (JUnit 5):**
+  ```powershell
+  .\gradlew.bat test
+  ```
+
+---
+
+## 9. Especificaciones Técnicas Implementadas (Bitácora Viva)
+
+### [Etapa 0] Estación Gráfica JavaFX, Contratos MVC y Guardia Arquitectónica
+- **Renderizado Puro 1:1 (`VisorLienzoFX`):** El despliegue visual transfiere el arreglo lineal `IntArray` (`ARGB` de 32 bits en orden fila-mayor `fila * ancho + col`) directamente hacia un `WritableImage` usando `PixelWriter.setPixels(...)` sin aplicar escalados ni rotaciones del grafo de escena (`ImageView.scaleX/Y` y `ImageView.rotate` permanecen intactos). Incluye un lienzo inferior de damero para evidenciar transparencia `α` y una capa superior vectorial no destructiva exclusivamente para guías interactivas (trazado de segmento para **Curva de Perfil — Req. 15** e inspección de píxeles `(x, y) -> RGBA`).
+- **Validación Dinámica de Kernels (`PanelHerramientasPDIFX` — Req. 14 y Opc. 19):** La interfaz construye dinámicamente la matriz editable de coeficientes para cualquier combinación `filas × columnas` en `[1..7] × [1..7]`, impidiendo la selección inválida `1×1` (mínimo `2×1` vertical o `1×2` horizontal) y resaltando visualmente la celda pivote sugerida `((filas - 1) / 2, (cols - 1) / 2)`.
+- **Concurrencia en Interfaz (`ControladorEstudioFX`):** Todas las invocaciones hacia `MotorPDI` se despachan mediante un `ExecutorService` dedicado en segundo plano (`pdi-worker-thread`) y publican resultados sobre el hilo visual con `Platform.runLater`, evitando bloqueos de ventana en imágenes de alta resolución.
+- **Guardia Automatizada MVC (`ArquitecturaMVCSanityTest`):** Prueba unitaria en JUnit 5 que inspecciona estáticamente todo el código fuente bajo `src/main/kotlin/pdi/tarea1/model` y falla la compilación si detecta cualquier importación de `javafx.*` o clases prohibidas (`AffineTransform`, `ConvolveOp`, `BufferedImageOp`).
