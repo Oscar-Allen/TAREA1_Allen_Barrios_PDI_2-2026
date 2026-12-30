@@ -234,20 +234,73 @@ El desarrollo se divide en **7 etapas incrementales** diseñadas para que ambos 
 
 ---
 
-## 8. Compilación, Ejecución y Pruebas
+## 8. Guía Paso a Paso de Instalación, Compilación y Ejecución
 
-Requisitos previos: **JDK 21 LTS** (recomendado Eclipse Temurin 21). El proyecto incluye Gradle Wrapper (`9.8.0`), por lo que no requiere instalar Gradle manualmente.
+### Requisitos Previos
+- **JDK 21 LTS** (se recomienda **Eclipse Temurin 21**). *No utilices JDK 25/26+ no-LTS para evitar incompatibilidades con el bytecode de Gradle/Kotlin/JavaFX 21.*
+- **No es necesario instalar Gradle ni JavaFX manualmente:** el repositorio incluye **Gradle Wrapper (`9.8.0`)**, el cual descarga automáticamente Kotlin `2.1.21`, JavaFX `21.0.6` (para tu sistema operativo) y JUnit 5 en la primera sincronización.
 
-- **Ejecutar la interfaz gráfica:**
-  ```powershell
-  .\gradlew.bat run
-  ```
-  *(En Linux / macOS: `./gradlew run`, o directamente desde IntelliJ IDEA ejecutando `MainApp.kt`).*
+---
 
-- **Ejecutar la suite de pruebas unitarias y auditoría MVC (JUnit 5):**
-  ```powershell
-  .\gradlew.bat test
-  ```
+### Opción A — Levantar la aplicación desde IntelliJ IDEA (Recomendado)
+
+1. **Clonar o descomprimir el proyecto:**
+   ```bash
+   git clone https://github.com/Oscar-Allen/TAREA1_Allen_Barrios_PDI_2-2026.git
+   ```
+   *(Para la entrega final en `.zip`, basta con descomprimir el archivo en cualquier carpeta).*
+2. **Abrir en IntelliJ IDEA:**
+   - Ir a **`File` $\rightarrow$ `Open...`** y seleccionar la carpeta raíz del proyecto (la que contiene `build.gradle.kts`).
+   - Esperar a que termine la barra inferior de sincronización inicial de Gradle (*Importing Gradle Project*).
+3. **Verificar que IntelliJ use JDK 21 (solo la primera vez):**
+   - **`File` $\rightarrow$ `Project Structure...`** (`Ctrl+Alt+Shift+S`) $\rightarrow$ sección **`Project`** $\rightarrow$ verificar que **`SDK`** sea **`21`** *(si no tienes JDK 21 instalado, haz clic en `SDK` $\rightarrow$ `Download JDK...` $\rightarrow$ `Version: 21`, `Vendor: Eclipse Temurin (AdoptOpenJDK HotSpot)` $\rightarrow$ `Download`)*.
+   - **`File` $\rightarrow$ `Settings...`** (`Ctrl+Alt+S`) $\rightarrow$ **`Build, Execution, Deployment` $\rightarrow$ `Build Tools` $\rightarrow$ `Gradle`** $\rightarrow$ verificar que **`Gradle JVM`** esté en **`Project SDK (21)`** (o `temurin-21`).
+4. **Ejecutar la interfaz gráfica (dos formas equivalentes):**
+   - **Forma 1 (recomendada por Gradle):** Abrir la pestaña lateral derecha **Gradle** (ícono del elefante) $\rightarrow$ desplegar **`tarea1-pdi` $\rightarrow$ `Tasks` $\rightarrow$ `application`** $\rightarrow$ hacer doble clic en **`run`**.
+   - **Forma 2 (directo desde el código):** Abrir `src/main/kotlin/pdi/tarea1/MainApp.kt` y pulsar el botón verde **`▶`** junto a `fun main()`.
+
+---
+
+### Opción B — Levantar la aplicación desde Terminal (sin abrir el IDE)
+
+1. Abrir una terminal (**PowerShell** en Windows, o **Bash/Zsh** en Linux/macOS) y ubicarse en la raíz del proyecto:
+   ```powershell
+   cd ruta\al\proyecto
+   ```
+2. **Asegurar que `JAVA_HOME` apunte a JDK 21** *(solo necesario si `java -version` no está configurado globalmente en el `PATH` del sistema)*:
+   - **En Windows (PowerShell)** — por ejemplo, usando el JDK descargado por IntelliJ en `.jdks`:
+     ```powershell
+     # Puedes listar tus JDKs instalados con: dir "$HOME\.jdks"
+     $env:JAVA_HOME = "$HOME\.jdks\temurin-21.0.13.1"
+     ```
+   - **En Linux / macOS:**
+     ```bash
+     export JAVA_HOME=/ruta/a/tu/jdk-21
+     ```
+3. **Levantar la interfaz gráfica JavaFX:**
+   - **Windows (PowerShell / CMD):**
+     ```powershell
+     .\gradlew.bat run
+     ```
+   - **Linux / macOS:**
+     ```bash
+     ./gradlew run
+     ```
+4. **Ejecutar la suite de pruebas unitarias y guardia arquitectónica MVC (JUnit 5):**
+   - **Windows:**
+     ```powershell
+     .\gradlew.bat test
+     ```
+   - **Linux / macOS:**
+     ```bash
+     ./gradlew test
+     ```
+
+---
+
+### Solución Rápida de Problemas Frecuentes
+- **`ERROR: JAVA_HOME is not set and no 'java' command could be found`:** Ocurre al correr `gradlew` por consola si Windows no tiene variables de entorno de Java configuradas. Ejecuta primero `$env:JAVA_HOME = "$HOME\.jdks\<tu-carpeta-temurin-21>"` en esa ventana de PowerShell (ver paso B.2) o ejecútalo directamente desde el panel de Gradle en IntelliJ IDEA (paso A.4).
+- **Mensaje en consola `ADVERTENCIA: Unsupported JavaFX configuration: classes were loaded from 'unnamed module'`:** Es un aviso informativo normal de JavaFX cuando se lanza directamente desde el botón `▶` de `MainApp.kt` vía *classpath*; no afecta ninguna funcionalidad. Al ejecutar mediante la tarea Gradle `run` (`.\gradlew.bat run`) se carga por *module-path* limpio.
 
 ---
 
