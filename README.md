@@ -11,7 +11,7 @@ Semestre 2-2026 · **Fecha límite de entrega:** `13/01/2027 — 11:59:59 am (GM
 | Nombre | Cédula | Correo |
 | :--- | :--- | :--- |
 | **Oscar Allen** | *(por completar)* | oscaraac1410@gmail.com |
-| **Barrios** *(nombre completo por completar)* | *(por completar)* | *(por completar)* |
+| **José Barrios** | *(por completar)* | *Jose.perrote9@gmail.com* |
 
 ---
 
