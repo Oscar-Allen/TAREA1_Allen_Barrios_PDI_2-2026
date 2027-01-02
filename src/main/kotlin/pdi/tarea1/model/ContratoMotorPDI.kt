@@ -1,8 +1,10 @@
 package pdi.tarea1.model
 
+import pdi.tarea1.model.analytics.AnalizadorHistograma
 import pdi.tarea1.model.image.ImagenMatriz
 import pdi.tarea1.model.image.InfoImagen
 import pdi.tarea1.model.layers.CapaDocumento
+import pdi.tarea1.model.tonal.MotorTonal
 import java.io.File
 
 /**
@@ -72,7 +74,7 @@ data class MuestraPerfilLinea(
 )
 
 /**
- * Contrato maestro entre el Controlador y el Modelo de PDI.
+ * Contrato maestro entre el Controlador y el Modelo.
  * Cada método corresponde directamente a los requerimientos 01 al 22 del enunciado.
  */
 interface MotorPDI {
@@ -154,7 +156,8 @@ class MotorPDIStub : MotorPDI {
         return superiorVisible?.imagenBase ?: ImagenMatriz.crearLienzoUniforme(anchoLienzo, altoLienzo, 0x00000000)
     }
 
-    override fun calcularHistograma(imagen: ImagenMatriz): DatosHistograma = DatosHistograma()
+    override fun calcularHistograma(imagen: ImagenMatriz): DatosHistograma =
+        AnalizadorHistograma.calcularHistograma(imagen)
 
     override fun calcularPerfilLinea(
         imagen: ImagenMatriz,
@@ -174,7 +177,7 @@ class MotorPDIStub : MotorPDI {
         throw OperacionPendienteException("Req. 03 (Negativo) pendiente de implementar en model.tonal")
 
     override fun generarLutBrilloContraste(brillo: Int, contraste: Double): IntArray =
-        IntArray(256) { it } // Curva identidad neutra mientras se implementa Req. 06
+        MotorTonal.generarLutBrilloContraste(brillo, contraste)
 
     override fun generarLutGamma(constanteC: Double, gamma: Double): IntArray =
         IntArray(256) { it } // Curva identidad neutra mientras se implementa Opc. 18
@@ -189,7 +192,7 @@ class MotorPDIStub : MotorPDI {
         IntArray(256) { it } // Curva identidad neutra mientras se implementa Req. 07
 
     override fun aplicarLut(imagen: ImagenMatriz, lut: IntArray): ImagenMatriz =
-        throw OperacionPendienteException("Aplicación de LUT sobre matriz pendiente de implementar en model.tonal")
+        MotorTonal.aplicarLut(imagen, lut)
 
     override fun escalarImagen(
         imagen: ImagenMatriz,

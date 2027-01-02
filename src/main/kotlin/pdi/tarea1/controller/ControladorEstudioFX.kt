@@ -363,29 +363,69 @@ class ControladorEstudioFX(
             }
         }
 
-        // Actualización en vivo de Curva Tonal al mover sliders (Req. 04, 06, 07, 18)
+        // Previsualización no destructiva en vivo de Curva Tonal + Lienzo al mover sliders (Req. 04, 06)
+        var sincronizandoResetSliders = false
         val actualizarPreviewBrilloContraste = {
-            val b = pt.sliderBrillo.value.roundToInt()
-            val c = pt.sliderContraste.value
-            val lut = motor.generarLutBrilloContraste(b, c)
-            vista.panelAnalitica.seleccionarTabCurvaTonal()
-            vista.panelAnalitica.renderizarCurvaTonal(lut)
+            if (!sincronizandoResetSliders) {
+                val b = pt.sliderBrillo.value.roundToInt()
+                val c = pt.sliderContraste.value
+                val lut = motor.generarLutBrilloContraste(b, c)
+                vista.panelAnalitica.seleccionarTabCurvaTonal()
+                vista.panelAnalitica.renderizarCurvaTonal(lut)
+
+                val activa = obtenerCapaActiva()
+                if (activa != null) {
+                    val baseIntacta = activa.imagenBase
+                    ejecutarTareaPDI(null) {
+                        val previewCapa = motor.aplicarLut(baseIntacta, lut)
+                        val pilaPreview = pilaCapas.map { capa ->
+                            if (capa.id == activa.id) capa.copy(imagenBase = previewCapa) else capa
+                        }
+                        val compuestaPreview = motor.acoplarPilaCapas(anchoLienzo, altoLienzo, pilaPreview)
+                        val histPreview = motor.calcularHistograma(compuestaPreview)
+                        Platform.runLater {
+                            vista.visorLienzo.renderizarMatriz(compuestaPreview)
+                            vista.panelAnalitica.renderizarHistograma(histPreview)
+                        }
+                    }
+                }
+            }
         }
         pt.sliderBrillo.valueProperty().addListener { _, _, _ -> actualizarPreviewBrilloContraste() }
         pt.sliderContraste.valueProperty().addListener { _, _, _ -> actualizarPreviewBrilloContraste() }
 
         pt.btnResetBrilloContraste.setOnAction {
-            pt.sliderBrillo.value = 0.0
-            pt.sliderContraste.value = 1.0
+            sincronizandoResetSliders = true
+            try {
+                pt.sliderBrillo.value = 0.0
+                pt.sliderContraste.value = 1.0
+            } finally {
+                sincronizandoResetSliders = false
+            }
             vista.panelAnalitica.renderizarCurvaTonal(IntArray(256) { it })
+            refrescarComposicionCompleta("Previsualización de Brillo/Contraste descartada (capa intacta).")
         }
 
         pt.btnAplicarBrilloContraste.setOnAction {
             val b = pt.sliderBrillo.value.roundToInt()
             val c = pt.sliderContraste.value
-            transformarImagenCapaActiva("Aplicando Brillo ($b) y Contraste (${"%.2f".format(c)}) (Req. 06)...") { img ->
+            val activa = obtenerCapaActiva() ?: return@setOnAction
+            val entradaCopia = activa.imagenBase.copiar()
+            ejecutarTareaPDI("Aplicando Brillo ($b) y Contraste (${"%.2f".format(c)}) (Req. 06)...") {
                 val lut = motor.generarLutBrilloContraste(b, c)
-                motor.aplicarLut(img, lut)
+                val resultado = motor.aplicarLut(entradaCopia, lut)
+                Platform.runLater {
+                    actualizarCapaActiva { it.copy(imagenBase = resultado) }
+                    sincronizandoResetSliders = true
+                    try {
+                        pt.sliderBrillo.value = 0.0
+                        pt.sliderContraste.value = 1.0
+                    } finally {
+                        sincronizandoResetSliders = false
+                    }
+                    vista.panelAnalitica.renderizarCurvaTonal(IntArray(256) { it })
+                    refrescarComposicionCompleta("Brillo ($b) y Contraste (${"%.2f".format(c)}) fijados en '${activa.nombre}'.")
+                }
             }
         }
 

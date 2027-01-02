@@ -49,8 +49,8 @@ src/
 │   │   │   ├── ContratoMotorPDI.kt         # Interfaz maestra MotorPDI (Req. 01-22) + MotorPDIStub
 │   │   │   ├── image/ImagenMatriz.kt       # Buffer ARGB fila-mayor inmutable/clonable + InfoImagen DTO
 │   │   │   ├── layers/ContratosCapas.kt    # CapaDocumento y catálogo ModoFusionW3C
-│   │   │   ├── tonal/                      # [Por implementar] LUTs, Grises, Color, Brillo/Contraste, Gamma/Log, Umbrales
-│   │   │   ├── analytics/                  # [Por implementar] Histograma, CurvaTonal, PerfilLinea
+│   │   │   ├── tonal/LUT.kt                # MotorTonal: aplicarLut universal O(W·H) y Brillo/Contraste (Req. 06)
+│   │   │   ├── analytics/histograma.kt     # AnalizadorHistograma: frecuencias R, G, B y Luminancia (Req. 05)
 │   │   │   ├── geometry/                   # [Por implementar] Zoom (NN, Bilineal, [Bicúbico]), Rotaciones 90°, Espejos
 │   │   │   ├── spatial/                    # [Por implementar] Convolución 1x2..7x7, Filtros, Bordes, Gradiente, Perfilado
 │   │   │   └── io/                         # [Por implementar] BMP, PNG, Netpbm ASCII (P1/P2/P3) mínimo bpp [+ RLE]
@@ -66,7 +66,9 @@ src/
 │       └── studio-dark.css                 # Hoja de estilos oscura tipo estudio profesional
 └── test/
     └── kotlin/pdi/tarea1/model/
-        └── ArquitecturaMVCSanityTest.kt    # Guardia automatizada anti-JavaFX/atajos en model + clonación de matriz
+        ├── ArquitecturaMVCSanityTest.kt    # Guardia automatizada anti-JavaFX/atajos en model + clonación de matriz
+        ├── tonal/MotorTonalTest.kt         # Pruebas unitarias de LUT, saturación [0,255] y preservación de Alpha
+        └── analytics/AnalizadorHistogramaTest.kt # Pruebas de invariante ΣH[v]=W·H y luminancia perceptual
 ```
 
 ---
@@ -203,8 +205,8 @@ El desarrollo se divide en **7 etapas incrementales** diseñadas para que ambos 
 - [ ] **02.** Mostrar información sobre la imagen: dimensiones, bits por píxel y número de colores únicos.
 - [ ] **03.** Negativo de la imagen.
 - [ ] **04.** Despliegue de la curva tonal.
-- [ ] **05.** Cálculo y despliegue del histograma de la imagen.
-- [ ] **06.** Modificación del brillo y contraste.
+- [x] **05.** Cálculo y despliegue del histograma de la imagen. *(Conteo multicanal R, G, B y Luminancia en $O(W \cdot H)$)*
+- [x] **06.** Modificación del brillo y contraste. *(Implementado por LUT con previsualización no destructiva en vivo)*
 - [ ] **07.** Umbralización de la imagen (sencilla y múltiple).
 - [ ] **08.** Zoom (acercamiento y alejamiento) con Vecino Más Próximo e Interpolación Bilineal.
 - [ ] **09.** Rotación en múltiplos de ángulo recto hacia cualquier dirección y espejos verticales/horizontales.
@@ -311,3 +313,11 @@ El desarrollo se divide en **7 etapas incrementales** diseñadas para que ambos 
 - **Validación Dinámica de Kernels (`PanelHerramientasPDIFX` — Req. 14 y Opc. 19):** La interfaz construye dinámicamente la matriz editable de coeficientes para cualquier combinación `filas × columnas` en `[1..7] × [1..7]`, impidiendo la selección inválida `1×1` (mínimo `2×1` vertical o `1×2` horizontal) y resaltando visualmente la celda pivote sugerida `((filas - 1) / 2, (cols - 1) / 2)`.
 - **Concurrencia en Interfaz (`ControladorEstudioFX`):** Todas las invocaciones hacia `MotorPDI` se despachan mediante un `ExecutorService` dedicado en segundo plano (`pdi-worker-thread`) y publican resultados sobre el hilo visual con `Platform.runLater`, evitando bloqueos de ventana en imágenes de alta resolución.
 - **Guardia Automatizada MVC (`ArquitecturaMVCSanityTest`):** Prueba unitaria en JUnit 5 que inspecciona estáticamente todo el código fuente bajo `src/main/kotlin/pdi/tarea1/model` y falla la compilación si detecta cualquier importación de `javafx.*` o clases prohibidas (`AffineTransform`, `ConvolveOp`, `BufferedImageOp`).
+
+### [Etapa 3 — Avance] Motor Universal de Look-Up Tables (`LUT.kt`) y Brillo/Contraste (Req. 04 y Req. 06)
+- **Motor Universal `MotorTonal.aplicarLut` (`model/tonal/LUT.kt`):** Evalúa en $O(W \cdot H)$ cualquier función puntual precomputada en un `IntArray(256)` sobre una nueva `ImagenMatriz` independiente (preservando inmutabilidad de la capa original). Extrae canales mediante desplazamientos lógicos sin signo (`ushr 24/16/8` y máscara `0xFF`), traduce únicamente los canales cromáticos `(R, G, B)` a través de `lut[v]` y preserva intacto el canal de opacidad `Alpha`.
+- **Transformación Lineal de Brillo y Contraste (`MotorTonal.generarLutBrilloContraste` — Req. 06):** Construye la tabla de transferencia tonal de 256 entradas según la formulación lineal de la cátedra:
+  $$s = T(r) = \text{clamp}\big(\text{round}(b \cdot r + a),\; 0,\; 255\big)$$
+  donde $b \in \mathbb{R}_{>0}$ controla la pendiente (contraste) y $a \in [-255, 255]$ controla la traslación tonal (brillo), con punto neutro en $(b = 1.0,\; a = 0)$.
+- **Previsualización No Destructiva y Curva Tonal en Tiempo Real (Req. 04):** Al desplazar los controles deslizantes de brillo o contraste, el controlador recalcula la `LUT` de 256 niveles, actualiza instantáneamente la gráfica de **Curva Tonal** $s = T(r)$ y proyecta la previsualización partiendo siempre de la `imagenBase` original de la capa activa, evitando pérdida acumulativa por saturación hasta que el usuario confirma la operación.
+- **Cálculo de Histograma Multicanal y Luminancia (`AnalizadorHistograma` — Req. 05):** Calcula en una única pasada $O(W \cdot H)$ los cuatro arreglos de distribución de frecuencias en `[0..255]` (`R`, `G`, `B` y luminancia perceptual $Y = \text{clamp}(\text{round}(0.299R + 0.587G + 0.114B), 0, 255)$), satisfaciendo el invariante estadístico $\sum_{v=0}^{255} H_c[v] = W \cdot H$ y actualizándose dinámicamente durante las transformaciones tonales.
